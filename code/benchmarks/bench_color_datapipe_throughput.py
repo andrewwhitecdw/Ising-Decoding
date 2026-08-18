@@ -95,8 +95,14 @@ def main() -> int:
                 # Touch tensor to force any lazy materialization.
                 _ = batch[next(iter(batch))].shape if isinstance(batch, dict) else batch[0].shape
                 times.append(time.perf_counter() - t0)
-                # Estimate batch size from any returned tensor
-                n_seen += args.batch
+                # Count actual samples from the batch
+                if isinstance(batch, dict):
+                    first_val = next(iter(batch.values()))
+                    n_seen += first_val.shape[0]
+                elif isinstance(batch, (list, tuple)):
+                    n_seen += batch[0].shape[0]
+                else:
+                    n_seen += batch.shape[0]
             wall = time.perf_counter() - t_total_start
             tput = n_seen / wall if wall > 0 else float("inf")
             print(
